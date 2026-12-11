@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Счётчик очков</title>
+</head>
+<body>
+  <h1>Счётчик очков</h1>
+  <p>Очки: <span id="score">0</span></p>
+
+  <button id="plus">+1</button>
+  <button id="minus">-1</button>
+  <button id="reset">Сброс</button>
+
+  <script>
+    let count = 0;
+    const scoreText = document.getElementById('score');
+
+    document.getElementById('plus').onclick = () => {
+      count++;
+      scoreText.textContent = count;
+    };
+
+    document.getElementById('minus').onclick = () => {
+      count--;
+      scoreText.textContent = count;
+    };
+
+    document.getElementById('reset').onclick = () => {
+      count = 0;
+      scoreText.textContent = count;
+    };
+  </script>
+</body>
+</html>
