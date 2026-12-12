@@ -61,3 +61,233 @@
     .screen {
       display: none;
       text-align: center;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    h1 {
+      margin: 0 0 14px;
+      font-size: 28px;
+    }
+
+    .score-display {
+      font-size: 22px;
+      margin-bottom: 20px;
+      color: #e2e8f0;
+    }
+
+    .score-display span {
+      font-weight: 700;
+      font-size: 32px;
+      color: #38bdf8;
+    }
+
+    .row {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      min-width: 86px;
+      padding: 12px 18px;
+      font-size: 18px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      background: #334155;
+      color: #ffffff;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #475569;
+    }
+
+    .btn-reset {
+      padding: 10px 18px;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      border-radius: 10px;
+      background: #dc2626;
+      color: #ffffff;
+      cursor: pointer;
+    }
+
+    .btn-reset:hover {
+      background: #b91c1c;
+    }
+
+    .reaction-box {
+      min-height: 220px;
+      border-radius: 14px;
+      padding: 24px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      user-select: none;
+      touch-action: manipulation;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .reaction-box.state-idle {
+      background: #334155;
+    }
+
+    .reaction-box.state-waiting {
+      background: #b91c1c;
+    }
+
+    .reaction-box.state-ready {
+      background: #16a34a;
+    }
+
+    .reaction-box.state-result {
+      background: #1d4ed8;
+    }
+
+    .reaction-title {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .reaction-sub {
+      font-size: 15px;
+      line-height: 1.45;
+      color: #f1f5f9;
+    }
+
+    .best-score {
+      margin-top: 14px;
+      font-size: 15px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="tabs">
+      <button class="tab-btn active" id="tab-counter" type="button" onclick="switchTab('counter')">Счётчик</button>
+      <button class="tab-btn" id="tab-reaction" type="button" onclick="switchTab('reaction')">Реакция</button>
+    </div>
+
+    <!-- Экран счётчика -->
+    <div class="screen active" id="screen-counter">
+      <h1>Счётчик очков</h1>
+      <div class="score-display">Очки: <span id="score">0</span></div>
+      <div class="row">
+        <button class="btn" type="button" onclick="changeScore(-1)">-1</button>
+        <button class="btn" type="button" onclick="changeScore(1)">+1</button>
+      </div>
+      <button class="btn-reset" type="button" onclick="resetScore()">Сброс</button>
+    </div><!-- Экран теста на реакцию -->
+    <div class="screen" id="screen-reaction">
+      <div class="reaction-box state-idle" id="reaction-box" onpointerdown="handleReactionTap()">
+        <div class="reaction-title" id="reaction-title">Тест реакции</div>
+        <div class="reaction-sub" id="reaction-sub">Нажми сюда, чтобы начать.<br>Когда экран станет зелёным — жми как можно быстрее!</div>
+      </div>
+      <div class="best-score" id="best-score">Лучший рекорд: —</div>
+    </div>
+  </div>
+
+  <script>
+    // --- Логика вкладок ---
+    function switchTab(tab) {
+      document.getElementById('tab-counter').classList.toggle('active', tab === 'counter');
+      document.getElementById('tab-reaction').classList.toggle('active', tab === 'reaction');
+      document.getElementById('screen-counter').classList.toggle('active', tab === 'counter');
+      document.getElementById('screen-reaction').classList.toggle('active', tab === 'reaction');
+    }
+
+    // --- Логика счётчика ---
+    let score = Number(localStorage.getItem('score_value') || 0);
+    const scoreEl = document.getElementById('score');
+
+    function updateScore() {
+      scoreEl.textContent = score;
+      localStorage.setItem('score_value', score);
+    }
+
+    function changeScore(delta) {
+      score += delta;
+      updateScore();
+    }
+
+    function resetScore() {
+      score = 0;
+      updateScore();
+    }
+
+    updateScore();
+
+    // --- Логика теста на реакцию ---
+    let reactionState = 'idle'; // 'idle' | 'waiting' | 'ready' | 'result'
+    let waitTimeout = null;
+    let startTime = 0;
+    let bestTime = localStorage.getItem('reaction_best') ? Number(localStorage.getItem('reaction_best')) : null;
+
+    const boxEl = document.getElementById('reaction-box');
+    const titleEl = document.getElementById('reaction-title');
+    const subEl = document.getElementById('reaction-sub');
+    const bestEl = document.getElementById('best-score');
+
+    function renderBestTime() {
+      bestEl.textContent = bestTime !== null ? Лучший рекорд: ${bestTime} мс : 'Лучший рекорд: —';
+    }
+
+    function setReactionUI(state, title, sub) {
+      reactionState = state;
+      boxEl.className = reaction-box state-${state};
+      titleEl.textContent = title;
+      subEl.innerHTML = sub;
+    }
+
+    function startReactionRound() {
+      clearTimeout(waitTimeout);
+      setReactionUI('waiting', 'Жди зелёного...', 'Не нажимай раньше времени!');
+      const randomDelay = 1200 + Math.random() * 2300;
+      waitTimeout = setTimeout(() => {
+        startTime = performance.now();
+        setReactionUI('ready', 'ЖМИ!', 'Сейчас зелёный — кликай быстрее!');
+      }, randomDelay);
+    }
+
+    function handleReactionTap() {
+      if (reactionState === 'idle' || reactionState === 'result') {
+        startReactionRound();
+        return;
+      }
+
+      if (reactionState === 'waiting') {
+        clearTimeout(waitTimeout);
+        setReactionUI('result', 'Слишком рано!', 'Ты нажал до зелёного сигнала.<br>Нажми, чтобы попробовать снова.');
+        return;
+      }
+
+      if (reactionState === 'ready') {
+        const elapsed = Math.round(performance.now() - startTime);
+        let recordNote = 'Нажми, чтобы сыграть ещё раз.';
+
+        if (bestTime === null || elapsed < bestTime) {
+          bestTime = elapsed;
+          localStorage.setItem('reaction_best', bestTime);
+          renderBestTime();
+          recordNote = 'Новый личный рекорд! Нажми, чтобы сыграть ещё раз.';
+        }
+
+        setReactionUI('result', ${elapsed} мс, recordNote);
+      }
+    }
+
+    renderBestTime();
+  </script>
+</body>
+</html>
