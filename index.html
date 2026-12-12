@@ -232,20 +232,20 @@
     let reactionState = 'idle'; // 'idle' | 'waiting' | 'ready' | 'result'
     let waitTimeout = null;
     let startTime = 0;
-    bestEl.textContent = bestTime !== null ? Лучший рекорд: ${bestTime} мс : 'Лучший рекорд: —';
+    bestEl.
 
     const boxEl = document.getElementById('reaction-box');
     const titleEl = document.getElementById('reaction-title');
     const subEl = document.getElementById('reaction-sub');
     const bestEl = document.getElementById('best-score');
 
-    bestEl.textContent = bestTime !== null ? Лучший рекорд: ${bestTime} мс : 'Лучший рекорд: —';
-      bestEl.textContent = bestTime !== null ? Лучший рекорд: ${bestTime} мс : 'Лучший рекорд: —';
+    
+    bestEl.textContent = bestTime === null ? 'Лучший рекорд: —' : Лучший рекорд: ${bestTime} мс;
     }
 
     function setReactionUI(state, title, sub) {
-      boxEl.className = reaction-box state-${state};
-      boxEl.className = reaction-box state-${state};
+    boxEl.className = reaction-box state-${state};
+  
       titleEl.textContent = title;
       subEl.innerHTML = sub;
     }
