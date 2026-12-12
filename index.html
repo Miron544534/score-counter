@@ -1,107 +1,46 @@
-<!-- Экран счётчика -->
-  <div class="screen active" id="screen-counter">
-    <h1>Счётчик очков</h1>
-    <div class="score-display">Очки: <span id="score">0</span></div>
-    <div class="row">
-      <button class="btn" onclick="changeScore(-1)">-1</button>
-      <button class="btn" onclick="changeScore(1)">+1</button>
-    </div>
-    <button class="btn-reset" onclick="resetScore()">Сброс</button>
-  </div>
-
-  <!-- Экран теста на реакцию -->
-  <div class="screen" id="screen-reaction">
-    <div class="reaction-box state-idle" id="reaction-box" onpointerdown="handleReactionTap()">
-      <div class="reaction-title" id="reaction-title">Тест реакции</div>
-      <div class="reaction-sub" id="reaction-sub">Нажми сюда, чтобы начать.<br>Когда экран станет зелёным — жми как можно быстрее!</div>
-    </div>
-    <div class="best-score" id="best-score">Лучший рекорд: —</div>
-  </div>
-
-  <script>
-    // --- Логика вкладок ---
-    function switchTab(tab) {
-      document.getElementById('tab-counter').classList.toggle('active', tab === 'counter');
-      document.getElementById('tab-reaction').classList.toggle('active', tab === 'reaction');
-      document.getElementById('screen-counter').classList.toggle('active', tab === 'counter');
-      document.getElementById('screen-reaction').classList.toggle('active', tab === 'reaction');
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Счётчик и реакция</title>
+  <style>
+    * {
+      box-sizing: border-box;
     }
 
-    // --- Логика счётчика ---
-    let score = Number(localStorage.getItem('saved_score')) || 0;
-    const scoreEl = document.getElementById('score');
-    scoreEl.textContent = score;
-
-    function changeScore(delta) {
-      score += delta;
-      scoreEl.textContent = score;
-      localStorage.setItem('saved_score', score);
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 24px 16px;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
     }
 
-    function resetScore() {
-      score = 0;
-      scoreEl.textContent = score;
-      localStorage.setItem('saved_score', score);
+    .app {
+      width: 100%;
+      max-width: 460px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
     }
 
-    // --- Логика теста на реакцию ---
-    const box = document.getElementById('reaction-box');
-    const titleEl = document.getElementById('reaction-title');
-    const subEl = document.getElementById('reaction-sub');
-    const bestEl = document.getElementById('best-score');
-
-    let reactionState = 'idle'; // idle | waiting | ready | result
-    let waitTimeout = null;
-    let startTime = 0;
-    let bestTime = Number(localStorage.getItem('reaction_best')) || null;
-
-    if (bestTime) {
-      bestEl.textContent = Лучший рекорд: ${bestTime} мс;
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 20px;
+      background: #0f172a;
+      padding: 6px;
+      border-radius: 12px;
     }
 
-    function setReactionUI(state, title, sub) {
-      reactionState = state;
-      box.className = reaction-box state-${state};
-      titleEl.textContent = title;
-      subEl.innerHTML = sub;
-    }
-
-    function startReactionRound() {
-      setReactionUI('waiting', 'Жди зелёного...', 'Не нажимать раньше времени!');
-      const randomDelay = Math.floor(Math.random() * 3000) + 1500; // от 1.5 до 4.5 сек
-
-      waitTimeout = setTimeout(() => {
-        startTime = performance.now();
-        setReactionUI('ready', 'ЖМИ!', 'Скорее тапай по экрану!');
-      }, randomDelay);
-    }
-
-    function handleReactionTap() {
-      if (reactionState === 'idle' || reactionState === 'result') {
-        startReactionRound();
-        return;
-      }
-
-      if (reactionState === 'waiting') {
-        clearTimeout(waitTimeout);
-        setReactionUI('result', 'Слишком рано!', 'Ты нажал до зелёного сигнала.<br>Нажми, чтобы попробовать снова.');
-        return;
-      }
-
-      if (reactionState === 'ready') {
-        const elapsed = Math.round(performance.now() - startTime);
-        let recordNote = 'Нажми, чтобы сыграть ещё раз';
-
-        if (!bestTime || elapsed < bestTime) {
-          bestTime = elapsed;
-          localStorage.setItem('reaction_best', bestTime);
-          bestEl.textContent = Лучший рекорд: ${bestTime} мс;
-          recordNote = 'Новый личный рекорд! Нажми, чтобы сыграть ещё раз';
-        }
-
-        setReactionUI('result', ${elapsed} мс, recordNote);
-      }
-    }
-  </script>
-</body>
-</html>
+    .tab-btn {
+      padding: 10px 12px;
+      border
