@@ -1,107 +1,107 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Счётчик очков</title>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      padding: 24px 18px;
-      font-family: Arial, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 440px;
-      text-align: center;
-    }
-
-    h1 {
-      margin: 0 0 18px;
-      font-size: 34px;
-    }
-
-    .score-text {
-      font-size: 46px;
-      font-weight: bold;
-      margin-bottom: 28px;
-    }
-
-    .buttons-row {
-      display: flex;
-      gap: 14px;
-      margin-bottom: 16px;
-    }
-
-    button {
-      font-size: 32px;
-      font-weight: bold;
-      padding: 22px 16px;
-      border-radius: 14px;
-      border: 2px solid #333;
-      cursor: pointer;
-      touch-action: manipulation;
-    }
-
-    .buttons-row button {
-      flex: 1;
-      min-height: 88px;
-    }
-
-    .reset-btn {
-      width: 100%;
-      min-height: 72px;
-      font-size: 26px;
-    }
-  </style>
-</head>
-<body>
-  <div class="container">
+<!-- Экран счётчика -->
+  <div class="screen active" id="screen-counter">
     <h1>Счётчик очков</h1>
-    <div class="score-text">Очки: <span id="score">0</span></div>
-
-    <div class="buttons-row">
-      <button id="minusBtn" type="button">-1</button>
-      <button id="plusBtn" type="button">+1</button>
+    <div class="score-display">Очки: <span id="score">0</span></div>
+    <div class="row">
+      <button class="btn" onclick="changeScore(-1)">-1</button>
+      <button class="btn" onclick="changeScore(1)">+1</button>
     </div>
+    <button class="btn-reset" onclick="resetScore()">Сброс</button>
+  </div>
 
-    <button id="resetBtn" class="reset-btn" type="button">Сброс</button>
+  <!-- Экран теста на реакцию -->
+  <div class="screen" id="screen-reaction">
+    <div class="reaction-box state-idle" id="reaction-box" onpointerdown="handleReactionTap()">
+      <div class="reaction-title" id="reaction-title">Тест реакции</div>
+      <div class="reaction-sub" id="reaction-sub">Нажми сюда, чтобы начать.<br>Когда экран станет зелёным — жми как можно быстрее!</div>
+    </div>
+    <div class="best-score" id="best-score">Лучший рекорд: —</div>
   </div>
 
   <script>
-    let score = 0;
-    const scoreEl = document.getElementById("score");
-    const plusBtn = document.getElementById("plusBtn");
-    const minusBtn = document.getElementById("minusBtn");
-    const resetBtn = document.getElementById("resetBtn");
-
-    function updateScore() {
-      scoreEl.textContent = score;
+    // --- Логика вкладок ---
+    function switchTab(tab) {
+      document.getElementById('tab-counter').classList.toggle('active', tab === 'counter');
+      document.getElementById('tab-reaction').classList.toggle('active', tab === 'reaction');
+      document.getElementById('screen-counter').classList.toggle('active', tab === 'counter');
+      document.getElementById('screen-reaction').classList.toggle('active', tab === 'reaction');
     }
 
-    plusBtn.addEventListener("click", () => {
-      score += 1;
-      updateScore();
-    });
+    // --- Логика счётчика ---
+    let score = Number(localStorage.getItem('saved_score')) || 0;
+    const scoreEl = document.getElementById('score');
+    scoreEl.textContent = score;
 
-    minusBtn.addEventListener("click", () => {
-      score -= 1;
-      updateScore();
-    });
+    function changeScore(delta) {
+      score += delta;
+      scoreEl.textContent = score;
+      localStorage.setItem('saved_score', score);
+    }
 
-    resetBtn.addEventListener("click", () => {
+    function resetScore() {
       score = 0;
-      updateScore();
-    });
+      scoreEl.textContent = score;
+      localStorage.setItem('saved_score', score);
+    }
+
+    // --- Логика теста на реакцию ---
+    const box = document.getElementById('reaction-box');
+    const titleEl = document.getElementById('reaction-title');
+    const subEl = document.getElementById('reaction-sub');
+    const bestEl = document.getElementById('best-score');
+
+    let reactionState = 'idle'; // idle | waiting | ready | result
+    let waitTimeout = null;
+    let startTime = 0;
+    let bestTime = Number(localStorage.getItem('reaction_best')) || null;
+
+    if (bestTime) {
+      bestEl.textContent = Лучший рекорд: ${bestTime} мс;
+    }
+
+    function setReactionUI(state, title, sub) {
+      reactionState = state;
+      box.className = reaction-box state-${state};
+      titleEl.textContent = title;
+      subEl.innerHTML = sub;
+    }
+
+    function startReactionRound() {
+      setReactionUI('waiting', 'Жди зелёного...', 'Не нажимать раньше времени!');
+      const randomDelay = Math.floor(Math.random() * 3000) + 1500; // от 1.5 до 4.5 сек
+
+      waitTimeout = setTimeout(() => {
+        startTime = performance.now();
+        setReactionUI('ready', 'ЖМИ!', 'Скорее тапай по экрану!');
+      }, randomDelay);
+    }
+
+    function handleReactionTap() {
+      if (reactionState === 'idle' || reactionState === 'result') {
+        startReactionRound();
+        return;
+      }
+
+      if (reactionState === 'waiting') {
+        clearTimeout(waitTimeout);
+        setReactionUI('result', 'Слишком рано!', 'Ты нажал до зелёного сигнала.<br>Нажми, чтобы попробовать снова.');
+        return;
+      }
+
+      if (reactionState === 'ready') {
+        const elapsed = Math.round(performance.now() - startTime);
+        let recordNote = 'Нажми, чтобы сыграть ещё раз';
+
+        if (!bestTime || elapsed < bestTime) {
+          bestTime = elapsed;
+          localStorage.setItem('reaction_best', bestTime);
+          bestEl.textContent = Лучший рекорд: ${bestTime} мс;
+          recordNote = 'Новый личный рекорд! Нажми, чтобы сыграть ещё раз';
+        }
+
+        setReactionUI('result', ${elapsed} мс, recordNote);
+      }
+    }
   </script>
 </body>
 </html>
