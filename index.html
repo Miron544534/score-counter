@@ -1,157 +1,381 @@
-<!DOCTYPE html>
-<html lang="ru" data-t="dark"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Счётчик и реакция</title>
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Реакция</title>
 <style>
-:root{--bg:#0e1020;--card:#171a2e;--card2:#212648;--tx:#f1f3ff;--mute:#8a90b5;--acc:#7b8fff;--acct:#0e1020;--red:#ff6b7a;--grn:#4ade80;--line:#2a2f52;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-:root[data-t=light]{--bg:#f2f4fb;--card:#fff;--card2:#e6e9f7;--tx:#161a33;--mute:#5b6388;--acc:#5468f0;--acct:#fff;--red:#d63b4c;--grn:#16a34a;--line:#d7dbee}
+:root{color-scheme:light dark}
+body{margin:0 auto;max-width:34rem;padding:16px;font:18px/1.5 system-ui,sans-serif;text-align:center}
+#box{width:100%;height:60vh;border:0;border-radius:12px;font:700 1.6rem system-ui,sans-serif;background:#1d63d8;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none}
+#box.wait{background:#c62828}
+#box.go{background:#1b7f45}
+</style>
+</head>
+<body>
+<p><a href="index.html">Аим</a> | <a href="counter.html">Счётчик</a></p>
+<button type="button" id="box">Нажми, чтобы начать</button>
+<p id="stats"></p>
+<script>
+const box = document.getElementById('box');
+let state = 'idle', timer, t0, times = [], best = 0;
+try { best = Number(localStorage.getItem('reaction-best')) || 0; } catch {}
+
+function set(next, text) {
+  state = next;
+  box.className = next;
+  box.textContent = text;
+}
+
+function show() {
+  const avg = times.length ? Math.round(times.reduce((a, b) => a + b) / times.length) : 0;
+  document.getElementById('stats').textContent =
+    Лучший: ${best || '—'} мс. Средний из последних 5: ${avg || '—'} мс;
+}
+
+function press() {
+  if (state === 'wait') {
+    clearTimeout(timer);
+    set('idle', 'Рано! Нажми, чтобы повторить');
+  } else if (state === 'go') {
+    const ms = Math.round(performance.now() - t0);
+    times = [...times, ms].slice(-5);
+    if (!best || ms < best) {
+      best = ms;
+      try { localStorage.setItem('reaction-best', ms); } catch {}
+    }
+    set('idle', ${ms} мс. Нажми ещё раз);
+    show();
+  } else {
+    set('wait', 'Жди зелёного…');
+    timer = setTimeout(() => {
+      set('go', 'Жми!');
+      t0 = performance.now();
+    }, 1500 + Math.random() * 2500);
+  }
+}
+
+box.addEventListener('pointerdown', e => { if (e.button === 0) press(); });
+box.addEventListener('keydown', e => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    if (!e.repeat) press();
+  }
+});
+show();
+</script>
+</body>
+</html><!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Счётчик очков</title>
+<style>
+:root{color-scheme:light dark}
+body{margin:0 auto;max-width:34rem;padding:16px;font:18px/1.5 system-ui,sans-serif}
+.player{display:flex;align-items:center;gap:8px;margin:12px 0}
+input{flex:1;min-width:0;font:inherit;padding:8px}
+button{font:inherit;min-width:44px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
+output{min-width:3ch;text-align:center;font-size:2rem;font-weight:700}
+</style>
+</head>
+<body>
+<p><a href="index.html">Аим</a> | <a href="reaction.html">Реакция</a></p>
+<h1>Счётчик очков</h1>
+<div id="list"></div>
+<button type="button" id="add">Добавить игрока</button>
+<button type="button" id="reset">Обнулить счёт</button>
+<script>
+const list = document.getElementById('list');
+let players = [{ name: 'Игрок 1', score: 0 }, { name: 'Игрок 2', score: 0 }];
+try {
+  const saved = JSON.parse(localStorage.getItem('counter-players'));
+  if (Array.isArray(saved)) players = saved;
+} catch {}
+
+function save() {
+  try { localStorage.setItem('counter-players', JSON.stringify(players)); } catch {}
+}
+
+function button(text, label, action) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.textContent = text;
+  b.setAttribute('aria-label', label);
+  b.onclick = () => { action(); render(); };
+  return b;
+}
+
+function render() {
+  list.replaceChildren(...players.map((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'player';
+    const name = document.createElement('input');
+    name.value = p.name;
+    name.oninput = () => { p.name = name.value; save(); };
+    const score = document.createElement('output');
+    score.textContent = p.score;
+    row.append(name,
+      button('−', 'Минус очко', () => p.score--),
+      score,
+      button('+', 'Плюс очко', () => p.score++),
+      button('✕', 'Удалить игрока', () => players.splice(i, 1)));
+    return row;
+  }));
+  save();
+}
+
+document.getElementById('add').onclick = () => {
+  players.push({ name: 'Игрок ' + (players.length + 1), score: 0 });
+  render();
+};
+document.getElementById('reset').onclick = () => {
+  if (confirm('Обнулить весь счёт?')) {
+    players.forEach(p => p.score = 0);
+    render();
+  }
+};
+render();
+</script>
+</body>
+</html><!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Aim trainer</title>
+<style>
+:root{color-scheme:light dark;--bg:#eef2f4;--fg:#14232b;--panel:#fff;--line:#c3cfd6;--t:#e5383b}
+@media(prefers-color-scheme:dark){:root{--bg:#101a20;--fg:#e6eef2;--panel:#18262e;--line:#324650}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);min-height:100vh;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
-button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 [hidden]{display:none!important}
-.app{max-width:640px;margin:0 auto;padding:18px 16px 40px}
-.app.wide{max-width:1000px}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
-h1{margin:0;font-size:22px}
-.icon{width:46px;height:46px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);background:var(--card2);border-radius:16px;padding:5px;gap:4px;margin-bottom:16px}
-.tabs button{padding:13px 6px;border-radius:12px;color:var(--mute);font-weight:600}
-.tabs button[aria-selected=true]{background:var(--card);color:var(--tx)}
-.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px}
-.lab{color:var(--mute);text-align:center}
-#val{font-size:clamp(88px,26vw,150px);font-weight:900;text-align:center;line-height:1.05;font-variant-numeric:tabular-nums;transition:transform .08s}
-#val.pop{transform:scale(1.06)}
-.btns{display:grid;grid-template-columns:1fr 1.2fr;gap:12px;margin:16px 0}
-.btns button{border-radius:22px;height:84px;font-size:32px;font-weight:800}
-#minus{background:var(--card);border:1.5px solid var(--line);color:var(--red)}
-#plus{background:var(--acc);color:var(--acct)}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-.chips{display:flex;gap:8px;flex-wrap:wrap}
-.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;min-width:46px;height:46px;padding:0 14px;font-weight:700}
-.chip[aria-pressed=true]{background:var(--tx);color:var(--bg)}
-.link{color:var(--mute);font-weight:700;padding:10px 6px}
-.hist{margin-top:14px}
-.hist h3{margin:0 0 10px;font-size:15px;color:var(--mute);font-weight:500}
-.hc{display:inline-block;margin:0 8px 8px 0;padding:10px 14px;border:1px solid var(--line);border-radius:999px;font-weight:700}
-.hc.p{color:var(--grn)}.hc.m{color:var(--red)}
-.note{color:var(--mute);font-size:14px;line-height:1.5;margin-top:14px}
-#zone{border-radius:26px;min-height:260px;display:grid;place-content:center;text-align:center;padding:24px;cursor:pointer;-webkit-user-select:none;user-select:none;touch-action:manipulation;background:var(--acc);color:var(--acct)}
-#zone h2{margin:0 0 8px;font-size:clamp(30px,8vw,48px);font-weight:900}
-#zone p{margin:0;font-size:17px}
-#zone.wait{background:#dc3545;color:#fff}
-#zone.go{background:#22c55e;color:#06210f}
-#zone.early{background:#f59e0b;color:#2b1700}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
-.stat span{color:var(--mute);font-size:14px}.stat b{display:block;font-size:26px;margin-top:4px}
-.btn{display:inline-block;background:var(--acc);color:var(--acct);border-radius:14px;padding:13px 22px;font-weight:800;text-decoration:none}
-#aimFrame{width:100%;height:min(78vh,780px);border:0;border-radius:18px;margin-top:14px;background:#0b0e13}</style></head><body>
-<div class="app" id="app">
- <header><h1>Счётчик и реакция</h1><button class="icon" id="theme" type="button" aria-label="Сменить тему">☀</button></header>
- <nav class="tabs" role="tablist">
-  <button type="button" role="tab" data-p="counter">Счётчик</button>
-  <button type="button" role="tab" data-p="reaction">Реакция</button>
-  <button type="button" role="tab" data-p="aim">Аим</button>
- </nav>
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:auto;padding:24px 16px}
+h1{font-size:2.6rem;margin:0}
+h2{font-size:1rem;margin:20px 0 8px}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true]{border-color:var(--fg);box-shadow:inset 0 0 0 2px var(--fg)}
+button:focus-visible{outline:3px solid var(--t);outline-offset:2px}
+.color{width:44px;height:44px;border-radius:50%}
+#start{width:100%;margin-top:24px;padding:14px;background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
+#game{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#hud{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}
+#field{flex:1;position:relative;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none}
+.target{position:absolute;left:0;top:0;border-radius:50%;background:var(--t)}
+</style>
+</head>
+<body>
+<main id="menu">
+  <p><a href="reaction.html">Реакция</a> | <a href="counter.html">Счётчик</a></p>
+  <h1>Aim trainer</h1>
+  <p id="result" role="status"></p>
+  <h2>Режим</h2>
+  <div class="row" data-k="mode">
+    <button type="button" data-v="gridshot">Gridshot</button>
+    <button type="button" data-v="flicks">Flicks</button>
+    <button type="button" data-v="tracking">Tracking</button>
+  </div>
+  <p id="hint"></p>
+  <h2>Размер мишеней</h2>
+  <div class="row" data-k="size">
+    <button type="button" data-v="36">Мелкие</button>
+    <button type="button" data-v="56">Средние</button>
+    <button type="button" data-v="80">Крупные</button>
+  </div>
+  <h2>Цвет мишеней</h2>
+  <div class="row" data-k="color">
+    <button type="button" class="color" data-v="#e5383b" style="background:#e5383b" aria-label="Красный"></button>
+    <button type="button" class="color" data-v="#1f9d55" style="background:#1f9d55" aria-label="Зелёный"></button>
+    <button type="button" class="color" data-v="#2176ff" style="background:#2176ff" aria-label="Синий"></button>
+    <button type="button" class="color" data-v="#f4a100" style="background:#f4a100" aria-label="Жёлтый"></button>
+  </div>
+  <h2>Длительность раунда</h2>
+  <div class="row" data-k="time">
+    <button type="button" data-v="15">15 с</button>
+    <button type="button" data-v="30">30 с</button>
+    <button type="button" data-v="60">60 с</button>
+  </div>
+  <button type="button" id="start">Старт</button>
+  <p id="best"></p>
+  <p>Enter — старт, Esc — выход из раунда, M — звук</p>
+</main>
 
- <section id="p-counter">
-  <div class="card">
-   <div class="lab">Очки</div><div id="val">0</div><div class="lab" id="best">Рекорд: 0</div>
-  </div>
-  <div class="btns"><button id="minus" type="button">−1</button><button id="plus" type="button">+1</button></div>
-  <div class="row">
-   <div class="chips" id="steps"><button class="chip" type="button" data-s="1">1</button><button class="chip" type="button" data-s="5">5</button><button class="chip" type="button" data-s="10">10</button></div>
-   <div><button class="link" id="undo" type="button">Отменить</button><button class="link" id="reset" type="button">Сбросить</button></div>
-  </div>
-  <div class="card hist"><h3>Последние изменения</h3><div id="hist"></div></div>
-  <p class="note">Клавиши: + и − (или ↑ и ↓), Z — отменить. Данные сохраняются в браузере.</p>
- </section>
-
- <section id="p-reaction" hidden>
-  <div id="zone" role="button" tabindex="0"><h2>Проверь реакцию</h2><p>Нажми, чтобы начать. Когда экран станет зелёным, жми как можно быстрее.</p></div>
-  <div class="stats">
-   <div class="stat"><span>Рекорд</span><b id="rb">—</b></div>
-   <div class="stat"><span>Среднее (5)</span><b id="ra">—</b></div>
-   <div class="stat"><span>Попыток</span><b id="rn">0</b></div>
-  </div>
- </section>
-
- <section id="p-aim" hidden>
-  <div class="card">
-   <h2 style="margin:0 0 8px">Aim trainer</h2>
-   <p class="note" style="margin:0 0 14px">Gridshot, Flicks и Tracking. Лучший счёт каждого режима сохраняется в браузере.</p>
-   <a class="btn" href="aim-trainer.html">Открыть на весь экран</a>
-   <iframe id="aimFrame" title="Aim trainer"></iframe>
-  </div>
- </section>
-</div>
+<section id="game" hidden>
+  <div id="hud"><span id="left"></span><span id="score"></span><button type="button" id="exit">Выход</button></div>
+  <div id="field"></div>
+</section>
 
 <script>
-(()=>{
-'use strict';
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const ld=(k,d)=>{try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},sv=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const $ = s => document.querySelector(s);
+const field = $('#field');
+const opt = { mode: 'gridshot', size: 56, color: '#e5383b', time: 30 };
+const hints = {
+  gridshot: 'Три цели на поле. Сбил одну — сразу появляется новая.',
+  flicks: 'Одна цель. Бей как можно быстрее.',
+  tracking: 'Цель движется. Держи на ней прицел.'
+};
+let game = null, sound = true, audio;
 
-/* тема */
-function setTheme(t){document.documentElement.dataset.t=t;$('#theme').textContent=t==='dark'?'☀':'☾';sv('ui.theme',t)}
-setTheme(ld('ui.theme',matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'));
-$('#theme').addEventListener('click',()=>setTheme(document.documentElement.dataset.t==='dark'?'light':'dark'));
+function load(mode) {
+  try { return Number(localStorage.getItem('best-' + mode)) || 0; } catch { return 0; }}
+function save(mode, value) {
+  try { localStorage.setItem('best-' + mode, value); } catch {}
+}
+function beep(freq = 660) {
+  if (!sound) return;
+  try {
+    audio = audio || new AudioContext();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.frequency.value = freq;
+    g.gain.value = 0.06;
+    o.connect(g).connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + 0.05);
+  } catch {}
+}
 
-/* вкладки */
-const PAGES=['counter','reaction','aim'];
-function openTab(p){
- if(!PAGES.includes(p))p='counter';
- PAGES.forEach(x=>{$('#p-'+x).hidden=x!==p});
- $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));
- $('#app').classList.toggle('wide',p==='aim');
- if(p==='aim'&&!$('#aimFrame').getAttribute('src'))$('#aimFrame').src='aim-trainer.html'}
-$$('.tabs button').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.p}));
-addEventListener('hashchange',()=>openTab(location.hash.slice(1)));
+function refresh() {
+  document.querySelectorAll('[data-k] button').forEach(b =>
+    b.setAttribute('aria-pressed', String(opt[b.parentElement.dataset.k]) === b.dataset.v));
+  $('#hint').textContent = hints[opt.mode];
+  $('#best').textContent = 'Лучший счёт: ' + load(opt.mode);
+  document.documentElement.style.setProperty('--t', opt.color);
+}
 
-/* счётчик */
-const C=Object.assign({v:0,best:0,step:1,h:[]},ld('cnt.v2',{}));
-const saveC=()=>sv('cnt.v2',C);
-function drawC(){
- $('#val').textContent=C.v;$('#best').textContent='Рекорд: '+C.best;
- $('#minus').textContent='−'+C.step;$('#plus').textContent='+'+C.step;
- $$('#steps .chip').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===C.step));
- $('#hist').innerHTML=C.h.length?C.h.slice(-6).map(d=>'<span class="hc '+(d>0?'p':'m')+'">'+(d>0?'+':'−')+Math.abs(d)+'</span>').join(''):'<span class="note" style="margin:0">Пока пусто</span>'}
-function change(d){C.v+=d;C.h.push(d);if(C.h.length>40)C.h.shift();if(C.v>C.best)C.best=C.v;saveC();drawC();const v=$('#val');v.classList.add('pop');setTimeout(()=>v.classList.remove('pop'),90)}function undo(){const d=C.h.pop();if(d===undefined)return;C.v-=d;saveC();drawC()}
-$('#plus').addEventListener('pointerdown',e=>{e.preventDefault();change(C.step)});
-$('#minus').addEventListener('pointerdown',e=>{e.preventDefault();change(-C.step)});
-$('#undo').addEventListener('click',undo);
-$('#reset').addEventListener('click',()=>{if(confirm('Сбросить счёт? Рекорд сохранится.')){C.v=0;C.h=[];saveC();drawC()}});
-$('#steps').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){C.step=+b.dataset.s;saveC();drawC()}});
-addEventListener('keydown',e=>{
- if($('#p-counter').hiddene.metaKeye.ctrlKey)return;
- if(e.key==='+'e.key==='='e.key==='ArrowUp'){e.preventDefault();change(C.step)}
- else if(e.key==='-'||e.key==='ArrowDown'){e.preventDefault();change(-C.step)}
- else if(e.key.toLowerCase()==='z'||e.key.toLowerCase()==='я')undo()});
-drawC();
+function draw(t) { t.el.style.transform = translate(${t.x}px, ${t.y}px); }
 
-/* реакция */
-const zone=$('#zone');let rs='idle',timer=0,t0=0;
-const R=Object.assign({times:[],best:null,n:0},ld('rx.v2',{}));
-const saveR=()=>sv('rx.v2',R);
-function msg(ms){return ms<200?'Невероятно.':ms<250?'Отлично.':ms<300?'Хорошо.':ms<400?'Нормально.':'Можно быстрее.'}
-function paint(cls,h,p){zone.className=cls;zone.innerHTML='<h2>'+h+'</h2><p>'+p+'</p>'}
-function drawR(){
- $('#rb').textContent=R.best==null?'—':R.best+' мс';
- const l=R.times.slice(-5);$('#ra').textContent=l.length?Math.round(l.reduce((a,b)=>a+b,0)/l.length)+' мс':'—';
- $('#rn').textContent=R.n}
-function startR(){
- rs='wait';paint('wait','Жди зелёного…','Не нажимай раньше времени.');
- timer=setTimeout(()=>{rs='go';t0=performance.now();paint('go','Жми!','Сейчас')},1200+Math.random()*3300)}
-function hitR(){
- if(rs==='wait'){clearTimeout(timer);rs='early';paint('early','Слишком рано!','Нажми, чтобы попробовать снова.');return}
- if(rs==='go'){const ms=Math.round(performance.now()-t0);rs='result';R.times.push(ms);if(R.times.length>50)R.times.shift();R.n++;if(R.best==null||ms<R.best)R.best=ms;saveR();drawR();
-  paint('',ms+' мс',msg(ms)+' Нажми, чтобы повторить.');return}
- startR()}
-zone.addEventListener('pointerdown',e=>{e.preventDefault();hitR()});
-zone.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();hitR()}});
-drawR();
+function place(t) {
+  const s = opt.size;
+  let x, y;
+  for (let i = 0; i < 30; i++) {
+    x = Math.random() * Math.max(0, field.clientWidth - s);
+    y = Math.random() * Math.max(0, field.clientHeight - s);
+    if (game.targets.every(o => o === t || Math.hypot(o.x - x, o.y - y) > s)) break;
+  }
+  t.x = x; t.y = y;
+  draw(t);
+}
 
-openTab(location.hash.slice(1));
-})();
-</script></body></html>
+function turn() {
+  const a = Math.random() * Math.PI * 2;
+  game.vx = Math.cos(a) * 0.22;
+  game.vy = Math.sin(a) * 0.22;
+}
+
+function start() {
+  stop();
+  $('#menu').hidden = true;
+  $('#game').hidden = false;
+  document.activeElement.blur();
+  game = { targets: [], score: 0, shots: 0, held: 0, px: -999, py: -999,
+           left: opt.time * 1000, last: performance.now() };
+  const count = opt.mode === 'gridshot' ? 3 : 1;
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement('div');
+    el.className = 'target';
+    el.style.width = el.style.height = opt.size + 'px';
+    field.append(el);
+    const t = { el, x: -999, y: -999 };
+    game.targets.push(t);
+    place(t);
+  }
+  turn();
+  hud();
+  beep(880);
+  game.frame = requestAnimationFrame(tick);
+}
+
+function hud() {
+  $('#left').textContent = 'Время: ' + Math.ceil(game.left / 1000);
+  $('#score').textContent = 'Счёт: ' + game.score;
+}
+
+function move(dt) {
+  const t = game.targets[0], r = opt.size / 2;
+  const maxX = field.clientWidth - opt.size, maxY = field.clientHeight - opt.size;
+  if (Math.random() < dt / 900) turn();
+  t.x += game.vx * dt;
+  t.y += game.vy * dt;
+  if (t.x < 0 || t.x > maxX) { game.vx *= -1; t.x = Math.min(Math.max(t.x, 0), maxX); }
+  if (t.y < 0 || t.y > maxY) { game.vy *= -1; t.y = Math.min(Math.max(t.y, 0), maxY); }
+  draw(t);
+  if (Math.hypot(game.px - t.x - r, game.py - t.y - r) <= r) {
+    game.held += dt;
+    while (game.held >= 100) { game.held -= 100; game.score++; }
+  }
+}
+
+function tick() {
+  const now = performance.now(), dt = now - game.last;
+  game.last = now;
+  game.left -= dt;
+  if (game.left <= 0) return finish();
+  if (opt.mode === 'tracking') move(Math.min(dt, 50));
+  hud();
+  game.frame = requestAnimationFrame(tick);
+}
+
+function stop() {
+  if (game) cancelAnimationFrame(game.frame);
+  game = null;
+  field.replaceChildren();
+  $('#game').hidden = true;
+  $('#menu').hidden = false;
+}
+
+function finish() {
+  const { score, shots } = game, mode = opt.mode;
+  let text = 'Результат: ' + score;
+  if (mode !== 'tracking') text += , точность ${shots ? Math.round(score / shots * 100) : 0}%;
+  if (mode === 'flicks' && score) text += , ${Math.round(opt.time * 1000 / score)} мс на цель;
+  if (score > load(mode)) { save(mode, score); text += '. Новый рекорд!'; }
+  stop();
+  $('#result').textContent = text;
+  refresh();
+  beep(440);
+}
+
+function point(e) {
+  if (!game) return;
+  const box = field.getBoundingClientRect();
+  game.px = e.clientX - box.left;
+  game.py = e.clientY - box.top;
+}
+function away() { if (game) game.px = game.py = -999; }
+
+field.addEventListener('pointermove', point);field.addEventListener('pointerleave', away);
+field.addEventListener('pointercancel', away);
+field.addEventListener('pointerdown', e => {
+  point(e);
+  if (!game  opt.mode === 'tracking'  e.button !== 0) return;
+  game.shots++;
+  const r = opt.size / 2;
+  const hit = game.targets.find(t => Math.hypot(game.px - t.x - r, game.py - t.y - r) <= r);
+  if (hit) { game.score++; beep(); place(hit); } else beep(180);
+  hud();
+});
+
+document.querySelectorAll('[data-k]').forEach(group => group.addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  const key = group.dataset.k, value = button.dataset.v;
+  opt[key] = key === 'size' || key === 'time' ? Number(value) : value;
+  refresh();
+}));
+$('#start').addEventListener('click', start);
+$('#exit').addEventListener('click', () => { stop(); refresh(); });
+addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.tagName !== 'A') {
+    e.preventDefault();
+    if (!game && !e.repeat) start();
+  }
+  else if (e.key === 'Escape') { stop(); refresh(); }
+  else if (e.code === 'KeyM') sound = !sound;
+});
+
+refresh();
+</script>
+</body>
+</html>
