@@ -3,227 +3,200 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Реакция</title>
+<title>Счётчик и реакция</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark}
-body{margin:0 auto;max-width:34rem;padding:16px;font:18px/1.5 system-ui,sans-serif;text-align:center}
-#box{width:100%;height:60vh;border:0;border-radius:12px;font:700 1.6rem system-ui,sans-serif;background:#1d63d8;color:#fff;cursor:pointer;touch-action:manipulation;user-select:none}
-#box.wait{background:#c62828}
-#box.go{background:#1b7f45}
-</style>
-</head>
-<body>
-<p><a href="index.html">Аим</a> | <a href="counter.html">Счётчик</a></p>
-<button type="button" id="box">Нажми, чтобы начать</button>
-<p id="stats"></p>
-<script>
-const box = document.getElementById('box');
-let state = 'idle', timer, t0, times = [], best = 0;
-try { best = Number(localStorage.getItem('reaction-best')) || 0; } catch {}
-
-function set(next, text) {
-  state = next;
-  box.className = next;
-  box.textContent = text;
-}
-
-function show() {
-  const avg = times.length ? Math.round(times.reduce((a, b) => a + b) / times.length) : 0;
-  document.getElementById('stats').textContent =
-    Лучший: ${best || '—'} мс. Средний из последних 5: ${avg || '—'} мс;
-}
-
-function press() {
-  if (state === 'wait') {
-    clearTimeout(timer);
-    set('idle', 'Рано! Нажми, чтобы повторить');
-  } else if (state === 'go') {
-    const ms = Math.round(performance.now() - t0);
-    times = [...times, ms].slice(-5);
-    if (!best || ms < best) {
-      best = ms;
-      try { localStorage.setItem('reaction-best', ms); } catch {}
-    }
-    set('idle', ${ms} мс. Нажми ещё раз);
-    show();
-  } else {
-    set('wait', 'Жди зелёного…');
-    timer = setTimeout(() => {
-      set('go', 'Жми!');
-      t0 = performance.now();
-    }, 1500 + Math.random() * 2500);
-  }
-}
-
-box.addEventListener('pointerdown', e => { if (e.button === 0) press(); });
-box.addEventListener('keydown', e => {
-  if (e.key === 'Enter' || e.key === ' ') {
-    e.preventDefault();
-    if (!e.repeat) press();
-  }
-});
-show();
-</script>
-</body>
-</html><!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Счётчик очков</title>
-<style>
-:root{color-scheme:light dark}
-body{margin:0 auto;max-width:34rem;padding:16px;font:18px/1.5 system-ui,sans-serif}
-.player{display:flex;align-items:center;gap:8px;margin:12px 0}
-input{flex:1;min-width:0;font:inherit;padding:8px}
-button{font:inherit;min-width:44px;padding:8px 12px;cursor:pointer;touch-action:manipulation}
-output{min-width:3ch;text-align:center;font-size:2rem;font-weight:700}
-</style>
-</head>
-<body>
-<p><a href="index.html">Аим</a> | <a href="reaction.html">Реакция</a></p>
-<h1>Счётчик очков</h1>
-<div id="list"></div>
-<button type="button" id="add">Добавить игрока</button>
-<button type="button" id="reset">Обнулить счёт</button>
-<script>
-const list = document.getElementById('list');
-let players = [{ name: 'Игрок 1', score: 0 }, { name: 'Игрок 2', score: 0 }];
-try {
-  const saved = JSON.parse(localStorage.getItem('counter-players'));
-  if (Array.isArray(saved)) players = saved;
-} catch {}
-
-function save() {
-  try { localStorage.setItem('counter-players', JSON.stringify(players)); } catch {}
-}
-
-function button(text, label, action) {
-  const b = document.createElement('button');
-  b.type = 'button';
-  b.textContent = text;
-  b.setAttribute('aria-label', label);
-  b.onclick = () => { action(); render(); };
-  return b;
-}
-
-function render() {
-  list.replaceChildren(...players.map((p, i) => {
-    const row = document.createElement('div');
-    row.className = 'player';
-    const name = document.createElement('input');
-    name.value = p.name;
-    name.oninput = () => { p.name = name.value; save(); };
-    const score = document.createElement('output');
-    score.textContent = p.score;
-    row.append(name,
-      button('−', 'Минус очко', () => p.score--),
-      score,
-      button('+', 'Плюс очко', () => p.score++),
-      button('✕', 'Удалить игрока', () => players.splice(i, 1)));
-    return row;
-  }));
-  save();
-}
-
-document.getElementById('add').onclick = () => {
-  players.push({ name: 'Игрок ' + (players.length + 1), score: 0 });
-  render();
-};
-document.getElementById('reset').onclick = () => {
-  if (confirm('Обнулить весь счёт?')) {
-    players.forEach(p => p.score = 0);
-    render();
-  }
-};
-render();
-</script>
-</body>
-</html><!doctype html>
-<html lang="ru">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Aim trainer</title>
-<style>
-:root{color-scheme:light dark;--bg:#eef2f4;--fg:#14232b;--panel:#fff;--line:#c3cfd6;--t:#e5383b}
-@media(prefers-color-scheme:dark){:root{--bg:#101a20;--fg:#e6eef2;--panel:#18262e;--line:#324650}}
-*{box-sizing:border-box}
+:root{color-scheme:dark;--bg:#0f1120;--card:#191b30;--line:#2b3050;--text:#eceefb;--muted:#9a9fc3;--accent:#7c92ff;--minus:#fe7b81}
+:root.light{color-scheme:light;--bg:#f2f3fa;--card:#fff;--line:#dde0f0;--text:#191b30;--muted:#5b608a;--minus:#cf2f3c}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
-main{max-width:34rem;margin:auto;padding:24px 16px}
-h1{font-size:2.6rem;margin:0}
-h2{font-size:1rem;margin:20px 0 8px}
-.row{display:flex;flex-wrap:wrap;gap:8px}
-button{font:inherit;color:inherit;background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
-button[aria-pressed=true]{border-color:var(--fg);box-shadow:inset 0 0 0 2px var(--fg)}
-button:focus-visible{outline:3px solid var(--t);outline-offset:2px}
-.color{width:44px;height:44px;border-radius:50%}
-#start{width:100%;margin-top:24px;padding:14px;background:var(--fg);color:var(--bg);border-color:var(--fg);font-weight:700}
-#game{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
-#hud{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;border-bottom:1px solid var(--line)}
-#field{flex:1;position:relative;overflow:hidden;cursor:crosshair;touch-action:none;user-select:none}
-.target{position:absolute;left:0;top:0;border-radius:50%;background:var(--t)}
+body{margin:0 auto;max-width:30rem;padding:16px 16px 40px;background:var(--bg);color:var(--text);font:16px/1.4 Onest,system-ui,sans-serif}
+button{font:inherit;font-weight:600;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;user-select:none}
+header,.row,.end{display:flex;align-items:center;gap:8px}
+header{justify-content:space-between}
+h1{font-size:20px;font-weight:800;margin:0}
+#theme{width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);font-size:20px}
+.seg{display:flex;gap:4px;padding:4px;margin:16px 0;background:var(--line);border-radius:14px}
+.seg button{flex:1;padding:11px 0;border-radius:11px;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--text)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin:16px 0;color:var(--muted)}
+.center{text-align:center}
+#score{color:var(--text);font-size:112px;font-weight:800;line-height:1.4}
+.big{flex:1;height:84px;border-radius:20px;font-size:30px;font-weight:800;border:2px solid var(--line);background:var(--card);color:var(--minus)}
+.plus{background:var(--accent);border-color:var(--accent);color:#0f1120}
+.mt{margin-top:16px}
+.pill{min-width:40px;height:36px;padding:0 10px;display:inline-grid;place-items:center;border-radius:99px;border:1px solid var(--line);color:var(--text);font-weight:600}
+.pill.on{background:var(--text);color:var(--bg)}
+.end{justify-content:flex-end;gap:16px;margin-left:auto;color:var(--muted)}
+.list{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;min-height:36px}
+.hint{color:var(--muted);font-size:14px}
+#pad,#field{display:grid;place-content:center;width:100%;height:300px;border-radius:20px;text-align:center;user-select:none}
+#pad{background:var(--accent);color:#0f1120;padding:16px}
+#pad.wait{background:#fe7b81}
+#pad.go{background:#4fd18b}
+#pad b{display:block;font-size:36px;font-weight:800}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0}
+.stats .card{margin:0;padding:12px;font-size:14px}
+.stats b{display:block;color:var(--text);font-size:22px;white-space:nowrap}
+#field{position:relative;overflow:hidden;background:var(--card);border:1px solid var(--line);cursor:crosshair;color:var(--muted);touch-action:manipulation}
+#field.play{touch-action:none}
+.dot{position:absolute;left:0;top:0;border-radius:50%}
+.color{width:36px;height:36px;border-radius:50%}
+.color.on{outline:3px solid var(--text);outline-offset:2px}
 </style>
 </head>
 <body>
-<main id="menu">
-  <p><a href="reaction.html">Реакция</a> | <a href="counter.html">Счётчик</a></p>
-  <h1>Aim trainer</h1>
-  <p id="result" role="status"></p>
-  <h2>Режим</h2>
-  <div class="row" data-k="mode">
-    <button type="button" data-v="gridshot">Gridshot</button>
-    <button type="button" data-v="flicks">Flicks</button>
-    <button type="button" data-v="tracking">Tracking</button>
-  </div>
-  <p id="hint"></p>
-  <h2>Размер мишеней</h2>
-  <div class="row" data-k="size">
-    <button type="button" data-v="36">Мелкие</button>
-    <button type="button" data-v="56">Средние</button>
-    <button type="button" data-v="80">Крупные</button>
-  </div>
-  <h2>Цвет мишеней</h2>
-  <div class="row" data-k="color">
-    <button type="button" class="color" data-v="#e5383b" style="background:#e5383b" aria-label="Красный"></button>
-    <button type="button" class="color" data-v="#1f9d55" style="background:#1f9d55" aria-label="Зелёный"></button>
-    <button type="button" class="color" data-v="#2176ff" style="background:#2176ff" aria-label="Синий"></button>
-    <button type="button" class="color" data-v="#f4a100" style="background:#f4a100" aria-label="Жёлтый"></button>
-  </div>
-  <h2>Длительность раунда</h2>
-  <div class="row" data-k="time">
-    <button type="button" data-v="15">15 с</button>
-    <button type="button" data-v="30">30 с</button>
-    <button type="button" data-v="60">60 с</button>
-  </div>
-  <button type="button" id="start">Старт</button>
-  <p id="best"></p>
-  <p>Enter — старт, Esc — выход из раунда, M — звук</p>
-</main>
+<header><h1>Счётчик и реакция</h1><button id="theme" aria-label="Сменить тему"></button></header>
+<nav class="seg" id="tabs"><button data-v="count">Счётчик</button><button data-v="react">Реакция</button><button data-v="aim">Аим</button></nav>
 
-<section id="game" hidden>
-  <div id="hud"><span id="left"></span><span id="score"></span><button type="button" id="exit">Выход</button></div>
-  <div id="field"></div>
+<section id="count">
+  <div class="card center">Очки<div id="score"></div><div id="record"></div></div>
+  <div class="row"><button class="big" id="minus"></button><button class="big plus" id="plus"></button></div>
+  <div class="row mt">
+    <div class="row" id="steps"><button class="pill" data-v="1">1</button><button class="pill" data-v="5">5</button><button class="pill" data-v="10">10</button></div>
+    <div class="end"><button id="undo">Отменить</button><button id="reset">Сбросить</button></div>
+  </div>
+  <div class="card">Последние изменения<div class="list" id="changes"></div></div>
+  <p class="hint">Клавиши: + и − (или ↑ и ↓), Z — отменить. Данные сохраняются в браузере.</p>
+</section>
+
+<section id="react" hidden>
+  <button id="pad"></button>
+  <div class="stats">
+    <div class="card">Рекорд<b id="rBest"></b></div>
+    <div class="card">Среднее (5)<b id="rAvg"></b></div>
+    <div class="card">Попыток<b id="rCount"></b></div>
+  </div>
+  <div class="card">Последние попытки, мс<div class="list" id="rList"></div></div>
+  <div class="end"><button id="rReset">Сбросить результаты</button></div>
+</section>
+
+<section id="aim" hidden>
+  <nav class="seg" id="mode"><button data-v="Gridshot">Gridshot</button><button data-v="Flicks">Flicks</button><button data-v="Tracking">Tracking</button></nav>
+  <div id="field"><span id="msg"></span></div>
+  <div class="stats">
+    <div class="card">Рекорд<b id="aBest"></b></div>
+    <div class="card">Счёт<b id="aScore">0</b></div>
+    <div class="card">Время<b id="aTime"></b></div>
+  </div>
+  <div class="card">Размер мишеней
+    <div class="list" id="size"><button class="pill" data-v="36">Мелкие</button><button class="pill" data-v="56">Средние</button><button class="pill" data-v="80">Крупные</button></div>
+    Цвет мишеней
+    <div class="list" id="color">
+      <button class="color" data-v="#7c92ff" style="background:#7c92ff" aria-label="Синий"></button>
+      <button class="color" data-v="#fe7b81" style="background:#fe7b81" aria-label="Красный"></button>
+      <button class="color" data-v="#4fd18b" style="background:#4fd18b" aria-label="Зелёный"></button>
+      <button class="color" data-v="#f5b942" style="background:#f5b942" aria-label="Жёлтый"></button>
+    </div>
+    Длительность раунда
+    <div class="list" id="time"><button class="pill" data-v="15">15 с</button><button class="pill" data-v="30">30 с</button><button class="pill" data-v="60">60 с</button></div>
+  </div>
+  <div class="end"><button id="stop">Стоп</button><button id="aReset">Сбросить результаты</button></div>
+  <p class="hint">Enter — старт, Esc — стоп, M — звук.</p>
 </section>
 
 <script>
-const $ = s => document.querySelector(s);
-const field = $('#field');
-const opt = { mode: 'gridshot', size: 56, color: '#e5383b', time: 30 };
-const hints = {
-  gridshot: 'Три цели на поле. Сбил одну — сразу появляется новая.',
-  flicks: 'Одна цель. Бей как можно быстрее.',
-  tracking: 'Цель движется. Держи на ней прицел.'
-};
-let game = null, sound = true, audio;
+const $ = id => document.getElementById(id);
+const load = (key, def) => { try { return { ...def, ...JSON.parse(localStorage.getItem(key)) }; } catch { return def; } };
+const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+const ui = load('sc-ui', { tab: 'count', light: false });
+const c = load('sc-count', { score: 0, best: 0, step: 1, log: [] });
+const r = load('sc-react', { best: 0, count: 0, log: [] });
+const a = load('sc-aim', { mode: 'Gridshot', size: 56, color: '#7c92ff', time: 30, best: {} });
 
-function load(mode) {
-  try { return Number(localStorage.getItem('best-' + mode)) || 0; } catch { return 0; }}
-function save(mode, value) {
-  try { localStorage.setItem('best-' + mode, value); } catch {}
+function mark(id, value) {
+  for (const b of $(id).children) b.classList.toggle('on', b.dataset.v === String(value));
 }
-function beep(freq = 660) {
+function group(id, fn) {
+  $(id).onclick = e => { const b = e.target.closest('button'); if (b) fn(b.dataset.v); };
+}
+
+/* Тема и вкладки */
+function drawUI() {
+  document.documentElement.classList.toggle('light', ui.light);
+  $('theme').textContent = ui.light ? '🌙' : '☀️';
+  mark('tabs', ui.tab);
+  for (const id of ['count', 'react', 'aim']) $(id).hidden = id !== ui.tab;
+}
+$('theme').onclick = () => { ui.light = !ui.light; save('sc-ui', ui); drawUI(); };
+group('tabs', v => { stopAim(); idle(); ui.tab = v; save('sc-ui', ui); drawUI(); });
+
+/* Счётчик */
+function drawCount() {
+  $('score').textContent = c.score;
+  $('record').textContent = 'Рекорд: ' + c.best;
+  $('minus').textContent = '−' + c.step;
+  $('plus').textContent = '+' + c.step;
+  mark('steps', c.step);
+  $('changes').innerHTML = c.log.slice(0, 6).map(d =>
+    `<span class="pill" style="color:var(${d < 0 ? '--minus' : '--accent'})">${d > 0 ? '+' : '−'}${Math.abs(d)}</span>`).join('');
+  save('sc-count', c);
+}
+function add(d) {
+  c.score += d;
+  c.best = Math.max(c.best, c.score);
+  c.log = [d, ...c.log].slice(0, 50);
+  drawCount();
+}
+function undo() {
+  if (c.log.length) { c.score -= c.log.shift(); drawCount(); }
+}
+$('plus').onclick = () => add(c.step);
+$('minus').onclick = () => add(-c.step);
+$('undo').onclick = undo;
+$('reset').onclick = () => { if (confirm('Сбросить счёт?')) { c.score = 0; c.log = []; drawCount(); } };
+group('steps', v => { c.step = Number(v); drawCount(); });
+
+/* Реакция */
+const pad = $('pad');
+let state = 'idle', timer, t0;
+function show(next, title, text = '') {
+  state = next;
+  pad.className = next;
+  pad.innerHTML = `<span><b>${title}</b>${text}</span>`;
+}
+function idle() {
+  clearTimeout(timer);
+  show('idle', 'Реакция', 'Нажми, чтобы начать.');
+}
+function drawReact() {
+  $('rBest').textContent = r.best ? r.best + ' мс' : '—';
+  $('rAvg').textContent = r.log.length ? Math.round(r.log.reduce((s, n) => s + n, 0) / r.log.length) + ' мс' : '—';
+  $('rCount').textContent = r.count;
+  $('rList').innerHTML = r.log.map(n => `<span class="pill">${n}</span>`).join('');
+}
+function press() {
+  if (state === 'wait') {
+    clearTimeout(timer);
+    show('idle', 'Рано!', 'Нажми, чтобы повторить.');
+  } else if (state === 'go') {
+    const ms = Math.round(performance.now() - t0);
+    const record = !r.best || ms < r.best;
+    if (record) r.best = ms;
+    r.count++;
+    r.log = [ms, ...r.log].slice(0, 5);
+    save('sc-react', r);
+    drawReact();
+    show('idle', ms + ' мс', (record ? 'Новый рекорд! ' : '') + 'Нажми, чтобы повторить.');
+  } else {
+    show('wait', 'Жди…', 'Нажми, когда станет зелёным.');
+    timer = setTimeout(() => { show('go', 'Жми!'); t0 = performance.now(); }, 1500 + Math.random() * 2500);
+  }
+}
+pad.onpointerdown = e => { if (e.button === 0) press(); };
+$('rReset').onclick = () => {
+  if (!confirm('Сбросить результаты реакции?')) return;
+  r.best = r.count = 0;
+  r.log = [];
+  save('sc-react', r);
+  drawReact();
+  idle();
+};
+
+/* Аим */
+const field = $('field');
+let game = null, lock = 0, sound = true, audio;
+function beep(freq) {
   if (!sound) return;
   try {
     audio = audio || new AudioContext();
@@ -235,147 +208,130 @@ function beep(freq = 660) {
     o.stop(audio.currentTime + 0.05);
   } catch {}
 }
-
-function refresh() {
-  document.querySelectorAll('[data-k] button').forEach(b =>
-    b.setAttribute('aria-pressed', String(opt[b.parentElement.dataset.k]) === b.dataset.v));
-  $('#hint').textContent = hints[opt.mode];
-  $('#best').textContent = 'Лучший счёт: ' + load(opt.mode);
-  document.documentElement.style.setProperty('--t', opt.color);
+function drawAim() {
+  for (const id of ['mode', 'size', 'color', 'time']) mark(id, a[id]);
+  $('aBest').textContent = a.best[a.mode] || 0;
+  $('aTime').textContent = a.time + ' с';
+  save('sc-aim', a);
 }
-
-function draw(t) { t.el.style.transform = translate(${t.x}px, ${t.y}px); }
-
-function place(t) {
-  const s = opt.size;
-  let x, y;
+const draw = d => d.el.style.transform = `translate(${d.x}px, ${d.y}px)`;
+const over = d => Math.hypot(game.px - d.x - a.size / 2, game.py - d.y - a.size / 2) <= a.size / 2;
+function place(d) {
   for (let i = 0; i < 30; i++) {
-    x = Math.random() * Math.max(0, field.clientWidth - s);
-    y = Math.random() * Math.max(0, field.clientHeight - s);
-    if (game.targets.every(o => o === t || Math.hypot(o.x - x, o.y - y) > s)) break;
+    const x = Math.random() * (field.clientWidth - a.size);
+    const y = Math.random() * (field.clientHeight - a.size);
+    d.x = x; d.y = y;
+    if (game.dots.every(o => o === d || Math.hypot(o.x - x, o.y - y) > a.size)) break;
   }
-  t.x = x; t.y = y;
-  draw(t);
+  draw(d);
 }
-
-function turn() {
-  const a = Math.random() * Math.PI * 2;
-  game.vx = Math.cos(a) * 0.22;
-  game.vy = Math.sin(a) * 0.22;
+function stopAim(title = 'Нажми, чтобы начать') {
+  if (game) cancelAnimationFrame(game.frame);
+  game = null;
+  field.classList.remove('play');
+  field.querySelectorAll('.dot').forEach(el => el.remove());
+  $('msg').textContent = title;
+  $('aScore').textContent = 0;
+  drawAim();
 }
-
-function start() {
-  stop();
-  $('#menu').hidden = true;
-  $('#game').hidden = false;
-  document.activeElement.blur();
-  game = { targets: [], score: 0, shots: 0, held: 0, px: -999, py: -999,
-           left: opt.time * 1000, last: performance.now() };
-  const count = opt.mode === 'gridshot' ? 3 : 1;
-  for (let i = 0; i < count; i++) {
+function startAim() {
+  stopAim('');
+  game = { dots: [], score: 0, shots: 0, held: 0, px: -999, py: -999,
+           angle: Math.random() * 7, left: a.time * 1000, last: performance.now() };
+  field.classList.add('play');
+  for (let i = 0; i < (a.mode === 'Gridshot' ? 3 : 1); i++) {
     const el = document.createElement('div');
-    el.className = 'target';
-    el.style.width = el.style.height = opt.size + 'px';
+    el.className = 'dot';
+    el.style.cssText = `width:${a.size}px;height:${a.size}px;background:${a.color}`;
     field.append(el);
-    const t = { el, x: -999, y: -999 };
-    game.targets.push(t);
-    place(t);
+    const d = { el, x: -999, y: -999 };
+    game.dots.push(d);
+    place(d);
   }
-  turn();
-  hud();
-  beep(880);
   game.frame = requestAnimationFrame(tick);
 }
-
-function hud() {
-  $('#left').textContent = 'Время: ' + Math.ceil(game.left / 1000);
-  $('#score').textContent = 'Счёт: ' + game.score;
-}
-
-function move(dt) {
-  const t = game.targets[0], r = opt.size / 2;
-  const maxX = field.clientWidth - opt.size, maxY = field.clientHeight - opt.size;
-  if (Math.random() < dt / 900) turn();
-  t.x += game.vx * dt;
-  t.y += game.vy * dt;
-  if (t.x < 0 || t.x > maxX) { game.vx *= -1; t.x = Math.min(Math.max(t.x, 0), maxX); }
-  if (t.y < 0 || t.y > maxY) { game.vy *= -1; t.y = Math.min(Math.max(t.y, 0), maxY); }
-  draw(t);
-  if (Math.hypot(game.px - t.x - r, game.py - t.y - r) <= r) {
-    game.held += dt;
-    while (game.held >= 100) { game.held -= 100; game.score++; }
-  }
-}
-
 function tick() {
   const now = performance.now(), dt = now - game.last;
   game.last = now;
   game.left -= dt;
   if (game.left <= 0) return finish();
-  if (opt.mode === 'tracking') move(Math.min(dt, 50));
-  hud();
+  if (a.mode === 'Tracking') {
+    const d = game.dots[0], step = Math.min(dt, 50);
+    const w = field.clientWidth - a.size, h = field.clientHeight - a.size;
+    if (Math.random() < step / 900) game.angle = Math.random() * 7;
+    d.x += Math.cos(game.angle) * 0.18 * step;
+    d.y += Math.sin(game.angle) * 0.18 * step;
+    if (d.x < 0 || d.x > w) { game.angle = Math.PI - game.angle; d.x = Math.max(0, Math.min(w, d.x)); }
+    if (d.y < 0 || d.y > h) { game.angle = -game.angle; d.y = Math.max(0, Math.min(h, d.y)); }
+    draw(d);
+    if (over(d)) { game.held += step; game.score = Math.floor(game.held / 100); }
+  }
+  $('aScore').textContent = game.score;
+  $('aTime').textContent = Math.ceil(game.left / 1000) + ' с';
   game.frame = requestAnimationFrame(tick);
 }
-
-function stop() {
-  if (game) cancelAnimationFrame(game.frame);
-  game = null;
-  field.replaceChildren();
-  $('#game').hidden = true;
-  $('#menu').hidden = false;
-}
-
 function finish() {
-  const { score, shots } = game, mode = opt.mode;
+  const { score, shots } = game;
+  const record = score > (a.best[a.mode] || 0);
+  if (record) a.best[a.mode] = score;
   let text = 'Результат: ' + score;
-  if (mode !== 'tracking') text += , точность ${shots ? Math.round(score / shots * 100) : 0}%;
-  if (mode === 'flicks' && score) text += , ${Math.round(opt.time * 1000 / score)} мс на цель;
-  if (score > load(mode)) { save(mode, score); text += '. Новый рекорд!'; }
-  stop();
-  $('#result').textContent = text;
-  refresh();
+  if (a.mode !== 'Tracking' && shots) text += `, точность ${Math.round(score / shots * 100)}%`;
+  if (a.mode === 'Flicks' && score) text += `, ${Math.round(a.time * 1000 / score)} мс на цель`;
+  if (record) text += '. Новый рекорд!';
+  lock = performance.now() + 700;
+  stopAim(text);
+  $('aScore').textContent = score;
   beep(440);
 }
-
 function point(e) {
   if (!game) return;
   const box = field.getBoundingClientRect();
-  game.px = e.clientX - box.left;
-  game.py = e.clientY - box.top;
+  game.px = e.clientX - box.left - field.clientLeft;
+  game.py = e.clientY - box.top - field.clientTop;
 }
-function away() { if (game) game.px = game.py = -999; }
-
-field.addEventListener('pointermove', point);field.addEventListener('pointerleave', away);
-field.addEventListener('pointercancel', away);
-field.addEventListener('pointerdown', e => {
+field.onpointerdown = e => {
+  if (e.button !== 0) return;
+  if (!game) { if (performance.now() > lock) startAim(); return; }
   point(e);
-  if (!game  opt.mode === 'tracking'  e.button !== 0) return;
+  if (a.mode === 'Tracking') return;
   game.shots++;
-  const r = opt.size / 2;
-  const hit = game.targets.find(t => Math.hypot(game.px - t.x - r, game.py - t.y - r) <= r);
-  if (hit) { game.score++; beep(); place(hit); } else beep(180);
-  hud();
-});
+  const hit = game.dots.find(over);
+  if (hit) { game.score++; place(hit); beep(660); } else beep(180);
+  $('aScore').textContent = game.score;
+};
+field.onpointermove = point;
+field.onpointerleave = field.onpointercancel = () => { if (game) game.px = game.py = -999; };
+for (const id of ['mode', 'size', 'color', 'time']) {
+  group(id, v => { a[id] = id === 'size' || id === 'time' ? Number(v) : v; stopAim(); });
+}
+$('stop').onclick = () => stopAim();
+$('aReset').onclick = () => { if (confirm('Сбросить результаты аима?')) { a.best = {}; stopAim(); } };
 
-document.querySelectorAll('[data-k]').forEach(group => group.addEventListener('click', e => {
-  const button = e.target.closest('button');
-  if (!button) return;
-  const key = group.dataset.k, value = button.dataset.v;
-  opt[key] = key === 'size' || key === 'time' ? Number(value) : value;
-  refresh();
-}));
-$('#start').addEventListener('click', start);
-$('#exit').addEventListener('click', () => { stop(); refresh(); });
+/* Клавиатура */
 addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.tagName !== 'A') {
-    e.preventDefault();
-    if (!game && !e.repeat) start();
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = e.key;
+  if (ui.tab === 'count') {
+    if (k === '+' || k === '=' || k === 'ArrowUp') add(c.step);
+    else if (k === '-' || k === 'ArrowDown') add(-c.step);
+    else if (e.code === 'KeyZ') undo();
+    else return;
+  } else if (ui.tab === 'react') {
+    if ((k !== 'Enter' && k !== ' ') || (e.target.tagName === 'BUTTON' && e.target !== pad)) return;
+    if (!e.repeat) press();
   }
-  else if (e.key === 'Escape') { stop(); refresh(); }
+  else if (k === 'Enter') { if (!game) startAim(); }
+  else if (k === 'Escape') stopAim();
   else if (e.code === 'KeyM') sound = !sound;
+  else return;
+  e.preventDefault();
 });
 
-refresh();
+drawUI();
+drawCount();
+drawReact();
+idle();
+stopAim();
 </script>
 </body>
 </html>
