@@ -73,6 +73,7 @@ h1{font-size:20px;font-weight:800;margin:0}
 
 <section id="aim" hidden>
   <nav class="seg" id="mode"><button data-v="Gridshot">Gridshot</button><button data-v="Flicks">Flicks</button><button data-v="Tracking">Tracking</button></nav>
+  <nav class="seg" id="level"><button data-v="1">1 Лёгкий</button><button data-v="2">2 Средний</button><button data-v="3">3 Сложный</button></nav>
   <div id="field"><span id="msg"></span></div>
   <div class="stats">
     <div class="card">Рекорд<b id="aBest"></b></div>
@@ -102,7 +103,7 @@ const save = (key, value) => { try { localStorage.setItem(key, JSON.stringify(va
 const ui = load('sc-ui', { tab: 'count', light: false });
 const c = load('sc-count', { score: 0, best: 0, step: 1, log: [] });
 const r = load('sc-react', { best: 0, count: 0, log: [] });
-const a = load('sc-aim', { mode: 'Gridshot', size: 56, color: '#7c92ff', time: 30, best: {} });
+const a = load('sc-aim', { mode: 'Gridshot', level: 1, size: 56, color: '#7c92ff', time: 30, best: {} });
 
 function mark(id, value) {
   for (const b of $(id).children) b.classList.toggle('on', b.dataset.v === String(value));
@@ -194,6 +195,13 @@ $('rReset').onclick = () => {
 };
 
 /* Аим */
+const LEVELS = {
+  1: { gap: 1100, life: 3000, speed: 0.10 },
+  2: { gap: 700, life: 1900, speed: 0.18 },
+  3: { gap: 400, life: 1200, speed: 0.28 }
+};
+const cfg = () => LEVELS[a.level];
+const pause = () => cfg().gap * (0.2 + Math.random() * 1.8);
 const field = $('field');
 let game = null, lock = 0, sound = true, audio;
 function beep(freq) {
@@ -209,8 +217,8 @@ function beep(freq) {
   } catch {}
 }
 function drawAim() {
-  for (const id of ['mode', 'size', 'color', 'time']) mark(id, a[id]);
-  $('aBest').textContent = a.best[a.mode] || 0;
+  for (const id of ['mode', 'level', 'size', 'color', 'time']) mark(id, a[id]);
+  $('aBest').textContent = a.best[a.mode + a.level] || 0;
   $('aTime').textContent = a.time + ' с';
   save('sc-aim', a);
 }
@@ -225,6 +233,30 @@ function place(d) {
   }
   draw(d);
 }
+function addDot() {
+  const el = document.createElement('div');
+  el.className = 'dot';
+  el.style.cssText = `width:${a.size}px;height:${a.size}px;background:${a.color}`;
+  field.append(el);
+  const d = { el, x: -999, y: -999, die: performance.now() + cfg().life };
+  game.dots.push(d);
+  place(d);
+}
+function removeDot(d) {
+  d.el.remove();
+  game.dots.splice(game.dots.indexOf(d), 1);
+  if (a.mode === 'Flicks') game.next = performance.now() + pause();
+}
+function spawn() {
+  const now = performance.now();
+  for (const d of [...game.dots]) {
+    if (now > d.die) { removeDot(d); game.missed++; }
+  }
+  if (game.dots.length < (a.mode === 'Gridshot' ? 3 : 1) && now >= game.next) {
+    addDot();
+    game.next = now + pause();
+  }
+}
 function stopAim(title = 'Нажми, чтобы начать') {
   if (game) cancelAnimationFrame(game.frame);
   game = null;
@@ -236,18 +268,11 @@ function stopAim(title = 'Нажми, чтобы начать') {
 }
 function startAim() {
   stopAim('');
-  game = { dots: [], score: 0, shots: 0, held: 0, px: -999, py: -999,
-           angle: Math.random() * 7, left: a.time * 1000, last: performance.now() };
+  game = { dots: [], score: 0, shots: 0, missed: 0, held: 0, px: -999, py: -999,
+           angle: Math.random() * 7, left: a.time * 1000,
+           last: performance.now(), next: performance.now() + 500 };
   field.classList.add('play');
-  for (let i = 0; i < (a.mode === 'Gridshot' ? 3 : 1); i++) {
-    const el = document.createElement('div');
-    el.className = 'dot';
-    el.style.cssText = `width:${a.size}px;height:${a.size}px;background:${a.color}`;
-    field.append(el);
-    const d = { el, x: -999, y: -999 };
-    game.dots.push(d);
-    place(d);
-  }
+  if (a.mode === 'Tracking') addDot();
   game.frame = requestAnimationFrame(tick);
 }
 function tick() {
@@ -259,24 +284,24 @@ function tick() {
     const d = game.dots[0], step = Math.min(dt, 50);
     const w = field.clientWidth - a.size, h = field.clientHeight - a.size;
     if (Math.random() < step / 900) game.angle = Math.random() * 7;
-    d.x += Math.cos(game.angle) * 0.18 * step;
-    d.y += Math.sin(game.angle) * 0.18 * step;
+    d.x += Math.cos(game.angle) * cfg().speed * step;
+    d.y += Math.sin(game.angle) * cfg().speed * step;
     if (d.x < 0 || d.x > w) { game.angle = Math.PI - game.angle; d.x = Math.max(0, Math.min(w, d.x)); }
     if (d.y < 0 || d.y > h) { game.angle = -game.angle; d.y = Math.max(0, Math.min(h, d.y)); }
     draw(d);
     if (over(d)) { game.held += step; game.score = Math.floor(game.held / 100); }
-  }
+  } else spawn();
   $('aScore').textContent = game.score;
   $('aTime').textContent = Math.ceil(game.left / 1000) + ' с';
   game.frame = requestAnimationFrame(tick);
 }
 function finish() {
-  const { score, shots } = game;
-  const record = score > (a.best[a.mode] || 0);
-  if (record) a.best[a.mode] = score;
+  const { score, shots, missed } = game;
+  const key = a.mode + a.level;
+  const record = score > (a.best[key] || 0);
+  if (record) a.best[key] = score;
   let text = 'Результат: ' + score;
-  if (a.mode !== 'Tracking' && shots) text += `, точность ${Math.round(score / shots * 100)}%`;
-  if (a.mode === 'Flicks' && score) text += `, ${Math.round(a.time * 1000 / score)} мс на цель`;
+  if (a.mode !== 'Tracking') text += `, пропущено: ${missed}, точность ${shots ? Math.round(score / shots * 100) : 0}%`;
   if (record) text += '. Новый рекорд!';
   lock = performance.now() + 700;
   stopAim(text);
@@ -296,13 +321,13 @@ field.onpointerdown = e => {
   if (a.mode === 'Tracking') return;
   game.shots++;
   const hit = game.dots.find(over);
-  if (hit) { game.score++; place(hit); beep(660); } else beep(180);
+  if (hit) { game.score++; removeDot(hit); beep(660); } else beep(180);
   $('aScore').textContent = game.score;
 };
 field.onpointermove = point;
 field.onpointerleave = field.onpointercancel = () => { if (game) game.px = game.py = -999; };
-for (const id of ['mode', 'size', 'color', 'time']) {
-  group(id, v => { a[id] = id === 'size' || id === 'time' ? Number(v) : v; stopAim(); });
+for (const id of ['mode', 'level', 'size', 'color', 'time']) {
+  group(id, v => { a[id] = id === 'mode' || id === 'color' ? v : Number(v); stopAim(); });
 }
 $('stop').onclick = () => stopAim();
 $('aReset').onclick = () => { if (confirm('Сбросить результаты аима?')) { a.best = {}; stopAim(); } };
